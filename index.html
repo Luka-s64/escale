@@ -1612,6 +1612,20 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .pushcard .pt b{font-size:14px}.pushcard .pt small{color:var(--muted);font-size:12.5px;line-height:1.3}
 .pushcard .btn.sm{flex:none;padding:8px 12px}
 .pushcard .pclose{flex:none;border:0;background:none;color:var(--muted);font-size:14px;padding:4px;cursor:pointer}
+
+/* types d'idées */
+.tyrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px 0 12px;padding-bottom:2px}
+.tyrow::-webkit-scrollbar{display:none}
+.tyf{flex:none;display:flex;align-items:center;gap:5px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 13px var(--font-t);padding:6px 11px;border-radius:20px;cursor:pointer}
+.tyf svg{width:14px;height:14px}
+.tyf small{color:var(--muted);font-weight:600;font-size:11.5px}
+.tyf.on{background:var(--navy);border-color:var(--navy);color:#fff}.tyf.on small{color:rgba(255,255,255,.7)}
+[data-theme="dark"] .tyf.on{background:var(--pep);border-color:var(--pep);color:#0B1326}
+.tychip{display:inline-flex;align-items:center;gap:5px}.tychip svg{width:14px;height:14px}
+.tytag{display:inline-flex;align-items:center;gap:3px;font:700 11px var(--font-m);padding:2px 7px;border-radius:6px;background:var(--mist);color:var(--navy)}
+.tytag svg{width:11px;height:11px}
+.tytag.ty-stay{background:#E3ECFB;color:#2453A6}.tytag.ty-food{background:#FDEBDC;color:#A4521A}
+[data-theme="dark"] .tytag{background:rgba(255,255,255,.1);color:#fff}
 </style>
 </head>
 <body data-screen="home">
@@ -4164,6 +4178,17 @@ function guessStop(txt){
   for(const s of T.stops){ const n=s.name.toLowerCase(); const keys=[n,...n.split(/\s+/).filter(w=>w.length>3&&!['koh','khiri'].includes(w))]; if(keys.some(k=>t.includes(k))) return s.id; }
   return null;
 }
+/* Types d'idées : activité, logement, resto, autre */
+if(!I.food) I.food=SV('<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 4-3 7h3v11"/>');
+const ITYPES=[['act','Activité','Activités','sparkle'],['stay','Logement','Logements','bed'],['food','Resto','Restos','food'],['other','Autre','Autres','bulb']];
+const itypeOf=k=>ITYPES.find(t=>t[0]===k)||ITYPES[0];
+function guessType(txt){
+  const t=String(txt||'').toLowerCase(); if(!t.trim()) return null;
+  if(/airbnb|booking\.com|agoda|hostelworld|hotels\.com|expedia|h[ôo]tel|hostel|auberge|guesthouse|guest house|resort|villa|bungalow|logement|appart|homestay|lodge/.test(t)) return 'stay';
+  if(/resto|restaurant|caf[ée]|coffee|brunch|food|street ?food|manger|cuisine|bar |rooftop bar|pad tha|curry|boulangerie|bakery|dessert|glace|mango sticky/.test(t)) return 'food';
+  return null;
+}
+const ideaType=x=>x.ty||guessType([x.t,x.u,x.prev&&x.prev.title].filter(Boolean).join(' '))||'act';
 function ideasAll(){
   return Object.entries(V.ideas2||{}).filter(([k,x])=>x&&(x.t||x.u)).map(([k,x])=>Object.assign({id:k},x));
 }
@@ -4178,14 +4203,14 @@ function migrateIdeas(){
 }
 
 /* ---------- Ajout ultra-rapide ---------- */
-async function addIdeaQuick(raw,stopForced,dateForced){
+async function addIdeaQuick(raw,stopForced,dateForced,tyForced){
   if(!me){ showWho(); return null; }
   raw=String(raw||'').trim(); if(!raw){ toast('Collez un lien ou écrivez une idée'); return null; }
   const m=raw.match(/https?:\/\/\S+/), u=m?m[0].replace(/[),.]+$/,''):null;
   let t=(u?raw.replace(m[0],''):raw).replace(/\s+/g,' ').trim().slice(0,160);
   const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
   const stop=stopForced!==undefined?stopForced:guessStop(t);
-  put(`ideas2/${id}`,{t:t||null,u,stop:stop||null,date:dateForced||null,by:me,at:Date.now(),v:{[me]:true}});
+  put(`ideas2/${id}`,{t:t||null,u,stop:stop||null,date:dateForced||null,ty:tyForced||guessType(raw)||null,by:me,at:Date.now(),v:{[me]:true}});
   toast('Idée ajoutée');
   if(u){ const p=await fetchPreview(u); if(p){ const o={prev:p}; if(!stop&&!stopForced){ const g=guessStop((p.title||'')+' '+(p.author||'')); if(g) o.stop=g; } patch(`ideas2/${id}`,o); } }
   return id;
@@ -4204,20 +4229,24 @@ function newIdeaSheet(prefill,stop,date){
     <button class="nipaste" id="niPaste"><span class="ic">${I.clip}</span><span><b>Coller un lien copié</b><small>Vidéo TikTok ou Instagram, lieu Google Maps, site…</small></span></button>
     <details class="nihelp"><summary>Comment ajouter une vidéo TikTok ?</summary>
       <ol><li>Dans TikTok, touchez <b>Partager</b> puis <b>Copier le lien</b>.</li><li>Revenez ici et touchez <b>Coller un lien copié</b>.</li><li>Escale récupère la vidéo et son aperçu tout seul.</li></ol></details>
-    <div class="dk" style="margin-top:16px">Où ? <span class="muted" style="font-weight:500;text-transform:none;letter-spacing:0">(facultatif)</span></div>
+    <div class="dk" style="margin-top:16px">C'est quoi ?</div>
+    <div class="chips wrapc" id="niTy">${ITYPES.map(([k,l,,ic])=>`<button class="schip tychip ${k==='act'?'on':''}" data-ty="${k}">${I[ic]}${l}</button>`).join('')}</div>
+    <div class="dk" style="margin-top:14px">Où ? <span class="muted" style="font-weight:500;text-transform:none;letter-spacing:0">(facultatif)</span></div>
     <div class="chips wrapc" id="niStops"><button class="schip ${!s0?'on':''}" data-st="">Pas encore</button>${T.stops.map(s=>`<button class="schip ${s0===s.id?'on':''}" data-st="${s.id}" style="--c:${s.color}"><i></i>${esc(s.name)}</button>`).join('')}</div>
     <div class="acts"><button class="btn ghost" data-act="close">Annuler</button><button class="btn accent" id="niGo">Ajouter</button></div>`);
-  let st=s0; const txt=document.getElementById('niTxt');
+  let st=s0, ty='act', tyTouched=false; const txt=document.getElementById('niTxt');
+  const setTy=k=>{ ty=k; document.querySelectorAll('#niTy [data-ty]').forEach(x=>x.classList.toggle('on',x.dataset.ty===k)); };
+  document.querySelectorAll('#niTy [data-ty]').forEach(b=>b.onclick=()=>{ tyTouched=true; setTy(b.dataset.ty); });
   const showLink=()=>{ const m=txt.value.match(/https?:\/\/\S+/), el=document.getElementById('niLink'); if(!el) return;
     el.innerHTML=m?`<div class="nilink"><span class="plat" style="--pc:${platOf(m[0]).c}">${esc(platOf(m[0]).n)}</span><span>${esc(hostOf(m[0]))}</span><span class="ok">${I.tick}Lien prêt</span></div>`:'';
     document.getElementById('niPaste').style.display=m?'none':''; };
   document.querySelectorAll('#niStops [data-st]').forEach(b=>b.onclick=()=>{ st=b.dataset.st||null; document.querySelectorAll('#niStops [data-st]').forEach(x=>x.classList.toggle('on',x===b)); });
-  txt.oninput=()=>{ showLink(); const g=guessStop(txt.value); if(g&&st!==g){ st=g; document.querySelectorAll('#niStops [data-st]').forEach(x=>x.classList.toggle('on',x.dataset.st===g)); } };
+  txt.oninput=()=>{ showLink(); if(!tyTouched){ const gt=guessType(txt.value); setTy(gt||'act'); } const g=guessStop(txt.value); if(g&&st!==g){ st=g; document.querySelectorAll('#niStops [data-st]').forEach(x=>x.classList.toggle('on',x.dataset.st===g)); } };
   document.getElementById('niPaste').onclick=async()=>{
     try{ const t=await navigator.clipboard.readText(); if(t&&t.trim()){ txt.value=(txt.value.trim()?txt.value.trim()+' ':'')+t.trim(); txt.dispatchEvent(new Event('input')); haptic(10); return; } toast('Rien à coller : copiez d’abord un lien'); }
     catch(e){ txt.focus(); toast('Appui long dans le champ puis « Coller »'); }
   };
-  document.getElementById('niGo').onclick=async()=>{ const v=txt.value; if(!v.trim()){ toast('Écrivez une idée ou collez un lien'); txt.focus(); return; } closeOv(); await addIdeaQuick(v,st,date||null); };
+  document.getElementById('niGo').onclick=async()=>{ const v=txt.value; if(!v.trim()){ toast('Écrivez une idée ou collez un lien'); txt.focus(); return; } closeOv(); await addIdeaQuick(v,st,date||null,ty); };
   showLink();
 }
 /* Coller un lien n'importe où dans l'onglet Idées ouvre directement la fiche */
@@ -4235,10 +4264,10 @@ function ideaCard(x){
   const s=x.stop&&T.stopById[x.stop], n=ideaVotes(x), on=me&&x.v&&x.v[me], nc=Object.keys(x.c||{}).length;
   return `<div class="icard ${x.done?'done':''} ${isNewIdea(x)?'isnew':''}" data-idea="${x.id}">${isNewIdea(x)?'<i class="newdot" aria-label="Nouvelle"></i>':''}${thumbHTML(x)}
     <div class="ibody"><b>${esc(ideaTitle(x))}</b>
-      <div class="imeta">${s?`<span class="stag" style="--c:${s.color}"><i></i>${esc(s.name)}</span>`:''}${x.date?`<span class="dtag">${I.cal}${fmtD(x.date)}</span>`:''}${x.done?`<span class="dtag ok">${I.tick}Fait</span>`:''}${nc?`<span class="ctag">${I.chat}${nc}</span>`:''}</div></div>
+      <div class="imeta">${(t=>t!=='act'?`<span class="tytag ty-${t}">${I[itypeOf(t)[3]]}${itypeOf(t)[1]}</span>`:'')(ideaType(x))}${s?`<span class="stag" style="--c:${s.color}"><i></i>${esc(s.name)}</span>`:''}${x.date?`<span class="dtag">${I.cal}${fmtD(x.date)}</span>`:''}${x.done?`<span class="dtag ok">${I.tick}Fait</span>`:''}${nc?`<span class="ctag">${I.chat}${nc}</span>`:''}</div></div>
     <button class="hv ${on?'on':''}" data-iv="${x.id}" aria-label="J'aime">${I.heart}<b>${n||''}</b></button></div>`;
 }
-let ideaFilter='all', ideaSort='top';
+let ideaFilter='all', ideaSort='top', ideaTy='all';
 /* Nouvelles idées : ajoutées par quelqu'un d'autre depuis votre dernière visite de l'onglet Idées */
 const seenK=()=>'ideaSeen:'+T.id, openedK=()=>'ideaOpened:'+T.id;
 function ideaSeenAt(){ let v=LS.get(seenK(),0); if(!v){ v=Date.now(); LS.set(seenK(),v); } return v; }
@@ -4253,7 +4282,14 @@ function renderIdeas(){
   const F=[['all','Toutes',x=>!x.done],['plan','Prévues',x=>x.date&&!x.done],...T.stops.map(s=>[s.id,s.name,x=>x.stop===s.id&&!x.done,s.color]),['none','Sans étape',x=>!x.stop&&!x.done],['done','Faites',x=>x.done]];
   fl.innerHTML=F.map(([k,l,f,c])=>{ const n=cnt(f); if(!n&&k!=='all'&&k!==ideaFilter) return ''; return `<button class="schip ${ideaFilter===k?'on':''}" data-if="${k}" ${c?`style="--c:${c}"`:''}>${c?'<i></i>':''}${esc(l)}<small>${n}</small></button>`; }).join('');
   fl.querySelectorAll('[data-if]').forEach(b=>b.onclick=()=>{ ideaFilter=b.dataset.if; renderIdeas(); });
-  const f=(F.find(x=>x[0]===ideaFilter)||F[0])[2];
+  const f0=(F.find(x=>x[0]===ideaFilter)||F[0])[2];
+  // 2e rangée : type d'idée (dans la ville choisie)
+  let tl=document.getElementById('ideaTy');
+  if(!tl){ tl=document.createElement('div'); tl.id='ideaTy'; tl.className='chips tyrow'; fl.parentNode.insertBefore(tl,fl.nextSibling); }
+  const inCity=L.filter(f0), tc=k=>inCity.filter(x=>ideaType(x)===k).length;
+  tl.innerHTML=`<button class="tyf ${ideaTy==='all'?'on':''}" data-ity2="all">Tout<small>${inCity.length}</small></button>`+ITYPES.map(([k,,pl,ic])=>{ const n=tc(k); if(!n&&ideaTy!==k&&k==='other') return ''; return `<button class="tyf ${ideaTy===k?'on':''}" data-ity2="${k}">${I[ic]}${pl}<small>${n}</small></button>`; }).join('');
+  tl.querySelectorAll('[data-ity2]').forEach(b=>b.onclick=()=>{ ideaTy=b.dataset.ity2; renderIdeas(); haptic(6); });
+  const f=x=>f0(x)&&(ideaTy==='all'||ideaType(x)===ideaTy);
   const recent=(a,b)=>b.at-a.at, top=(a,b)=>(isNewIdea(b)-isNewIdea(a))||byVotes(a,b);
   const shown=L.filter(f).sort(ideaFilter==='plan'?((a,b)=>a.date.localeCompare(b.date)):ideaSort==='recent'?recent:top);
   let sb=document.getElementById('ideaSort');
@@ -4291,7 +4327,9 @@ function ideaSheetHTML(x){
      <button class="ia" data-iedit="${x.id}">${I.pen}<span>Modifier</span></button>
    </div>
    ${voters.length?`<div class="voters">${voters.map(q=>avatar(q,'mini')).join('')}<span>${voters.length>1?'aiment':'aime'}</span></div>`:''}
-   <div class="dk">Étape</div>
+   <div class="dk">Type</div>
+   <div class="chips wrapc">${ITYPES.map(([k,l,,ic])=>`<button class="schip tychip ${ideaType(x)===k?'on':''}" data-ity="${k}">${I[ic]}${l}</button>`).join('')}</div>
+   <div class="dk" style="margin-top:14px">Étape</div>
    <div class="chips wrapc">${T.stops.map(st=>`<button class="schip ${x.stop===st.id?'on':''}" data-istop="${st.id}" style="--c:${st.color}"><i></i>${esc(st.name)}</button>`).join('')}</div>
    ${s?`<div class="dk" style="margin-top:14px">Quel jour ?</div>
      <div class="chips wrapc">${days.map(d=>`<button class="dchip ${x.date===d.date?'on':''} ${d.tags.includes('free')?'free':''}" data-idate="${d.date}"><b>${wd(d.date)}. ${pd(d.date).getDate()}</b>${d.tags.includes('free')?'<small>libre</small>':''}</button>`).join('')}${x.date?`<button class="dchip" data-idate="">Retirer</button>`:''}</div>`:''}
@@ -4322,6 +4360,7 @@ document.addEventListener('click',e=>{
   const pl=e.target.closest('[data-iplan]'); if(pl){ e.stopPropagation(); put(`ideas2/${pl.dataset.iplan}/date`,pl.dataset.d); toast('Ajouté à cette journée'); return; }
   const o=e.target.closest('[data-idea]'); if(o){ openIdea(o.dataset.idea); return; }
   const dn=e.target.closest('[data-idone]'); if(dn){ const x=(V.ideas2||{})[dn.dataset.idone]; put(`ideas2/${dn.dataset.idone}/done`,x&&x.done?null:true); return; }
+  const ity=e.target.closest('[data-ity]'); if(ity&&ovItem){ patch(`ideas2/${ovItem}`,{ty:ity.dataset.ity}); haptic(6); return; }
   const is=e.target.closest('[data-istop]'); if(is){ const x=(V.ideas2||{})[ovItem]; const same=x&&x.stop===is.dataset.istop; patch(`ideas2/${ovItem}`,{stop:same?null:is.dataset.istop,date:null}); return; }
   const idt=e.target.closest('[data-idate]'); if(idt){ put(`ideas2/${ovItem}/date`,idt.dataset.idate||null); if(idt.dataset.idate) toast('Planifié le '+fmtD(idt.dataset.idate)); return; }
   const ic=e.target.closest('[data-icom]'); if(ic){ sendCom(ic.dataset.icom); return; }

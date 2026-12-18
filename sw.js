@@ -1,4 +1,4 @@
-const C='escale-v20';
+const C='escale-v21';
 const SKIP=['firebasedatabase.app','tiktok.com','noembed.com','ytimg.com','arcgisonline.com','tile.openstreetmap.org','open-meteo.com','claude.ai'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon-192.png','apple-touch-icon.png'])));self.skipWaiting();});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!=='thai-files').map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
