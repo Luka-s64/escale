@@ -1,0 +1,46 @@
+name: Notifications Escale
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # toutes les 5 minutes (GitHub peut prendre un peu de retard)
+  workflow_dispatch:         # bouton « Run workflow » pour tester à la main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: notifications
+  cancel-in-progress: false
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer web-push
+        working-directory: .github/push
+        run: npm install --no-audit --no-fund --silent
+      - name: Envoyer les notifications
+        working-directory: .github/push
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+        run: node send.mjs
+      # GitHub met en pause les tâches automatiques d'un dépôt sans activité depuis 60 jours :
+      # une petite mise à jour tous les 30 jours garde les notifications actives jusqu'au voyage.
+      - name: Garder les notifications actives
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 30*24*3600 )) ]; then
+            date -u +%F > .github/keepalive
+            git config user.name "escale-bot"
+            git config user.email "escale-bot@users.noreply.github.com"
+            git add .github/keepalive
+            git commit -m "Garder les notifications actives"
+            git push
+          fi

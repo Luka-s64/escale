@@ -1603,6 +1603,15 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .tgl{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-weight:600;cursor:pointer}
 .tgl input{width:20px;height:20px;accent-color:var(--navy)}
 
+
+/* notifications */
+.pushcard{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:12px 12px 12px 14px;margin:0 0 16px;box-shadow:0 1px 0 var(--line);position:relative}
+.pushcard .pi{flex:none;width:36px;height:36px;border-radius:11px;background:var(--pep);color:var(--navy);display:grid;place-items:center}
+.pushcard .pi svg{width:18px;height:18px}
+.pushcard .pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pushcard .pt b{font-size:14px}.pushcard .pt small{color:var(--muted);font-size:12.5px;line-height:1.3}
+.pushcard .btn.sm{flex:none;padding:8px 12px}
+.pushcard .pclose{flex:none;border:0;background:none;color:var(--muted);font-size:14px;padding:4px;cursor:pointer}
 </style>
 </head>
 <body data-screen="home">
@@ -4962,6 +4971,67 @@ async function tripAction(m){
   else if(q){ openTrip(q); } else screen('home');
 })();
 
+</script>
+<script>
+/* ===== Notifications (envoyées par GitHub Actions, toutes les 5 min environ) ===== */
+const VAPID_PUB='BMIF65SiGnYDPqwi68OMEIL-T3eRrPaqXT0W12s5tJsIwX2za2T70PFBkuJYpeS5_sxwiozNBwfvjkC_eSSDcVE';
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushKey=()=>T?LS.get('pushKey:'+T.id,null):null;
+function b64u(s){ const p='='.repeat((4-s.length%4)%4), b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...b].map(c=>c.charCodeAt(0))); }
+function hashStr(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))>>>0; return 'd'+h.toString(36); }
+function pushState(){
+  if(!pushSupported()) return isInstalled()?'unsupported':'install';
+  if(Notification.permission==='denied') return 'denied';
+  return (Notification.permission==='granted'&&pushKey()&&me&&V.push&&V.push[me]&&V.push[me][pushKey()])?'on':'off';
+}
+async function enablePush(){
+  if(!me){ showWho(); return; }
+  const st=pushState();
+  if(st==='install'){ toast('Installez d’abord l’app sur l’écran d’accueil'); return; }
+  if(st==='unsupported'){ toast('Notifications non disponibles sur cet appareil'); return; }
+  if(st==='denied'){ toast('Notifications bloquées : réglages du téléphone › Notifications › Escale'); return; }
+  try{
+    const perm=await Notification.requestPermission(); if(perm!=='granted'){ toast('Notifications non autorisées'); renderPushCard(); return; }
+    const reg=await navigator.serviceWorker.ready;
+    const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+    const j=sub.toJSON(), key=hashStr(j.endpoint);
+    LS.set('pushKey:'+T.id,key);
+    put(`push/${me}/${key}`,{s:{endpoint:j.endpoint,keys:j.keys},at:Date.now(),ua:(navigator.userAgent||'').slice(0,60)});
+    haptic(15); toast('🔔 Notifications activées'); renderPushCard();
+  }catch(e){ toast('Impossible d’activer les notifications'); }
+}
+function disablePush(){ const k=pushKey(); if(me&&k) put(`push/${me}/${k}`,null); LS.set('pushKey:'+T.id,null); toast('Notifications désactivées'); renderPushCard(); }
+/* Si on change de profil sur un téléphone déjà abonné, on rattache l'abonnement au bon profil */
+async function syncPushOwner(){
+  try{ const k=pushKey(); if(!k||!me||Notification.permission!=='granted') return;
+    if(V.push&&V.push[me]&&V.push[me][k]) return;
+    const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(!sub) return;
+    Object.keys(V.push||{}).forEach(p=>{ if(p!==me&&V.push[p]&&V.push[p][k]) put(`push/${p}/${k}`,null); });
+    const j=sub.toJSON(); put(`push/${me}/${k}`,{s:{endpoint:j.endpoint,keys:j.keys},at:Date.now(),ua:(navigator.userAgent||'').slice(0,60)});
+  }catch(e){}
+}
+/* Petite carte sur l'Accueil, une seule fois, pour proposer les notifications */
+function renderPushCard(){
+  let el=document.getElementById('pushCard');
+  if(!el){ const f=document.getElementById('feed'); if(!f) return; el=document.createElement('div'); el.id='pushCard'; f.parentNode.insertBefore(el,f); }
+  const st=T?pushState():'';
+  if(!T||!me||st==='on'||st==='unsupported'||st==='denied'||LS.get('pushCardOff:'+T.id,false)){ el.innerHTML=''; return; }
+  el.innerHTML=`<div class="pushcard"><span class="pi">${I.bell}</span><span class="pt"><b>Être prévenu quand le groupe avance</b><small>${st==='install'?'Installez l’app sur l’écran d’accueil pour activer les notifications':'Une tâche faite, une idée, une dépense… même app fermée'}</small></span>${st==='install'?'':`<button class="btn accent sm" id="pushGo">Activer</button>`}<button class="pclose" id="pushNo" aria-label="Masquer">✕</button></div>`;
+  const g=document.getElementById('pushGo'); if(g) g.onclick=enablePush;
+  document.getElementById('pushNo').onclick=()=>{ LS.set('pushCardOff:'+T.id,true); renderPushCard(); };
+}
+(function(){
+  const _ra=renderAll; renderAll=function(){ _ra.apply(this,arguments); try{ renderPushCard(); syncPushOwner(); }catch(e){} };
+  const _ta=tripAction; tripAction=async function(m){ if(m==='notif'){ closeOv(); pushState()==='on'?disablePush():enablePush(); return; } return _ta.apply(this,arguments); };
+  const _tm=document.getElementById('tripMenu').onclick;
+  document.getElementById('tripMenu').onclick=function(){ _tm.apply(this,arguments);
+    const menu=document.querySelector('#ov .menu'); if(!menu) return;
+    const st=pushState(), sub={on:'Activées · toucher pour couper',off:'Être prévenu quand le groupe avance',install:'Installez d’abord l’app sur l’écran d’accueil',denied:'Bloquées dans les réglages du téléphone',unsupported:'Non disponibles sur cet appareil'}[st];
+    const b=document.createElement('button'); b.dataset.m='notif'; b.innerHTML=`${I.bell}<span><b>Notifications${st==='on'?' ✓':''}</b><small>${sub}</small></span>`;
+    b.onclick=()=>tripAction('notif'); menu.insertBefore(b,menu.children[2]||null);
+  };
+})();
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
 </body>
