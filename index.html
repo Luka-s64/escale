@@ -1626,6 +1626,15 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .tytag svg{width:11px;height:11px}
 .tytag.ty-stay{background:#E3ECFB;color:#2453A6}.tytag.ty-food{background:#FDEBDC;color:#A4521A}
 [data-theme="dark"] .tytag{background:rgba(255,255,255,.1);color:#fff}
+
+.bookbox{margin:12px 0 4px;display:flex;flex-direction:column;gap:6px}
+.bookbox .dk{margin-bottom:2px}
+.bkrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card,#fff);border:1.5px solid var(--line,#e5e1d6);color:inherit;text-decoration:none}
+.bkrow span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.bkrow b{font-size:14px}.bkrow small{font-size:12px;opacity:.72;line-height:1.35}
+.bkrow svg{width:18px;height:18px;flex:none;opacity:.7}
+.bkrow:active{transform:scale(.98)}
+.ihead+.bookbox,.bookbox{padding:0 2px}
 </style>
 </head>
 <body data-screen="home">
@@ -3118,6 +3127,7 @@ function selectDay(date){
      ${d.tags.length?`<div class="tags">${d.tags.map(t=>`<span class="tag ${t}">${I[t]}${TAGN[t]}</span>`).join('')}</div>`:''}
      <div id="fc"></div>
      <ul>${d.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+     ${bookHTML(d.t+' '+d.b.join(' '))}
      ${dayIdeasHTML(d)}
    </div>
    ${dayItemsHTML(date)}
@@ -4320,6 +4330,7 @@ function ideaSheetHTML(x){
      <div class="ihtxt"><div id="iedit"><button class="ititle2" data-iedit="${x.id}" aria-label="Modifier le titre"><h3>${esc(ideaTitle(x))}</h3><span class="pen">${I.pen}</span></button></div>
        <div class="iby">${avatar(x.by)}<span>${esc(pname(x.by))} · ${fmtDate(x.at)}${x.prev&&x.prev.author?` · @${esc(x.prev.author)}`:''}</span></div></div>
      <button class="iconbtn" data-act="close" aria-label="Fermer">✕</button></div>
+   ${bookHTML(ideaTitle(x))}
    <div class="iacts">
      <button class="ia ${on?'on':''}" data-iv="${x.id}">${I.heart}<span>${n?n+' ':''}J’aime</span></button>
      <button class="ia ${x.done?'on ok':''}" data-idone="${x.id}">${I.tick}<span>${x.done?'Fait':'C’est fait'}</span></button>
@@ -4342,6 +4353,22 @@ function openIdea(id){ const x=(V.ideas2||{})[id]; if(!x) return; markIdeaOpened
 function refreshIdea(){ const x=(V.ideas2||{})[ovItem], sh=document.querySelector('#ov .sheet'); if(!x||!sh){ if(!x) closeOv(); return; } const st=sh.scrollTop; sh.innerHTML='<span class="grab"></span>'+ideaSheetHTML(Object.assign({id:ovItem},x)); sh.scrollTop=st; }
 
 /* ---------- Idées dans les jours, la carte et le jour J ---------- */
+
+/* ---------- Où réserver (liens vérifiés, voyage Thaïlande) ---------- */
+const BOOK=[
+ {k:/changchill|éléphant/i,l:'ChangChill — site officiel',n:'Réservation en direct. Observation seulement, sanctuaire soutenu par World Animal Protection. Transport depuis Chiang Mai proposé.',u:'https://changchill.org'},
+ {k:/inthanon/i,l:'Doi Inthanon — guide + chauffeur privés',n:'Thai National Parks (licence TAT) · 4,86/5 sur 172 avis · entrées et déjeuner inclus · environ 3 000 ฿ par personne à 3.',u:'https://thainationalparks.com/doi-inthanon-national-park/guided-tours/doi-inthanon-day-tour'},
+ {k:/x-centre|karting/i,l:'Karting X-Centre',n:'Billet en ligne, non remboursable (ou sur place). Piste à Mae Rim : prévoir un Grab.',u:'https://pelago.com/en/activity/pcho93tsp-chiang-mai-go-kart-experience-at-x-centre-thailand-chiang-mai'},
+ {k:/ang ?thong/i,l:'Ang Thong en bateau rapide',n:'Klook · 4,6/5 sur 348 avis · kayak, snorkeling, déjeuner, prise en charge à l’hôtel · entrée du parc 300 ฿ en plus.',u:'https://www.klook.com/activity/319-angthong-national-park-koh-samui/'},
+ {k:/madsum|cochons/i,l:'Île aux cochons + Koh Tan',n:'Happy Samui · 9,2/10 sur plus de 1 000 avis · départ 8 h, transferts et déjeuner inclus · entrée 50 ฿ en plus · vérifier l’annulation.',u:'https://www.expedia.com/things-to-do/koh-samui-pig-island-koh-tan-snorkeling-by-speed-boat.a44928145.activity-details'},
+ {k:/nang ?yuan/i,l:'Tour snorkeling Koh Tao + Nang Yuan',n:'Oxygen Tour · 4,8/5 sur 85 avis · départ du port de Mae Haad, 5 spots dont Shark Bay · entrée de Nang Yuan en plus.',u:'https://www.klook.com/activity/22296-koh-tao-snorkeling-oxygen-koh-samui/'},
+ {k:/sail rock|requins-baleines/i,l:'Sail Rock — Asia Blue',n:'Plus gros club de Koh Phangan (PADI 5 étoiles), sorties snorkeling à Sail Rock. Pas de réservation snorkeling en ligne : leur écrire depuis cette page.',u:'https://travel.padi.com/dive-trip/koh-phangan/dive-trip-to-sail-rock-18260'},
+ {k:/playerbox/i,l:'Playerbox (Mario Kart)',n:'Klook · 4,6/5 · billets karting et simulateurs Mario Kart, Siam Discovery 4e étage.',u:'https://www.klook.com/activity/165823-playerbox-indoor-e-gokart-track-game-arcade-at-siam-discovery/'},
+ {k:/health ?land/i,l:'Health Land Asok',n:'Klook · 4,4/5 sur 7 100 avis · on achète le coupon puis on réserve son créneau.',u:'https://www.klook.com/activity/4014-health-land-spa-coupons-bangkok/'}
+];
+function bookFor(txt){ if(!T||T.id!=='thailande-2027'||!txt) return []; return BOOK.filter(b=>b.k.test(txt)); }
+function bookHTML(txt){ const L=bookFor(txt); if(!L.length) return '';
+  return `<div class="bookbox"><div class="dk">Où réserver</div>${L.map(b=>`<a class="bkrow" href="${b.u}" target="_blank" rel="noopener"><span><b>${esc(b.l)}</b><small>${esc(b.n)}</small></span>${I.out}</a>`).join('')}</div>`; }
 function dayIdeasHTML(d){
   if(!d) return '';
   const L=ideasAll(), planned=L.filter(x=>x.date===d.date);
