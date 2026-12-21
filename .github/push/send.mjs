@@ -4,9 +4,19 @@ import webpush from 'web-push';
 
 const FB = 'https://projet-thailande-default-rtdb.europe-west1.firebasedatabase.app/thailande';
 const APP = 'https://luka-s64.github.io/escale/';
-const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
-if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) { console.log('Clés VAPID absentes : rien à faire.'); process.exit(0); }
-webpush.setVapidDetails(VAPID_SUBJECT || 'mailto:escale@example.com', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+// La clé publique n'est pas secrète : c'est la même que dans l'app (index.html).
+const PUBLIC_KEY = 'BMIF65SiGnYDPqwi68OMEIL-T3eRrPaqXT0W12s5tJsIwX2za2T70PFBkuJYpeS5_sxwiozNBwfvjkC_eSSDcVE';
+// Nettoie une clé collée à la main : espaces, retours à la ligne, guillemets, « Secret : »…
+const cleanKey = v => { const m = String(v || '').replace(/["'\s]/g, ' ').match(/[A-Za-z0-9_-]{40,}/g); return m ? m[m.length - 1].replace(/=+$/, '') : ''; };
+const PRIVATE_KEY = cleanKey(process.env.VAPID_PRIVATE_KEY);
+const b64len = k => Buffer.from(k.replace(/-/g, '+').replace(/_/g, '/'), 'base64').length;
+if (!PRIVATE_KEY || b64len(PRIVATE_KEY) !== 32) {
+  // Pas d'échec (donc pas d'e-mail toutes les 5 min) : un avertissement visible dans l'onglet Actions.
+  console.log(`::warning::Clé privée VAPID absente ou invalide (${PRIVATE_KEY.length} caractères après nettoyage, 43 attendus). Vérifiez le secret VAPID_PRIVATE_KEY.`);
+  process.exit(0);
+}
+const subj = String(process.env.VAPID_SUBJECT || '').trim();
+webpush.setVapidDetails(/^(mailto:|https:)/.test(subj) ? subj : 'mailto:escale.notifications@example.com', PUBLIC_KEY, PRIVATE_KEY);
 
 const rootOf = id => id === 'thailande-2027' ? `${FB}/v2` : `${FB}/trips/${id}`;
 const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(`${r.status} ${u}`); return r.json(); };
