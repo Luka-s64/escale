@@ -2467,7 +2467,7 @@ const THAI_TRIP = {
     {
      "id": "t-pg",
      "title": "Vol Chiang Mai → Koh Samui (9 mai)",
-     "detail": "Bangkok Airways, seule compagnie en direct. Réservez dès que les horaires de mai sont en ligne.",
+     "detail": "Bangkok Airways, seul vol direct : PG242, 11 h 35 → 13 h 20, bagage 20 kg inclus. Environ 6 800 ฿ par personne en mai.",
      "when": "Janvier",
      "rank": 1,
      "kind": "groupe",
@@ -2476,7 +2476,7 @@ const THAI_TRIP = {
     {
      "id": "t-train9",
      "title": "Train de nuit n° 9 Bangkok → Chiang Mai (4 mai)",
-     "detail": "2 cabines de 1re classe, soit 4 couchettes : votre ami prend les 2 couchettes de sa cabine. Ouverture 90 jours avant, vers le 3 février, sur D-Ticket ou 12Go.",
+     "detail": "Départ 18 h 40 de Krung Thep Aphiwat, arrivée 7 h 15. 2 cabines de 1re classe : votre ami prend les 2 couchettes de sa cabine (environ 2 450 ฿). Ouverture 90 jours avant, vers le 3 février, à 8 h 30 heure thaï.",
      "when": "3 février",
      "rank": 2,
      "kind": "groupe",
@@ -2485,7 +2485,7 @@ const THAI_TRIP = {
     {
      "id": "t-train32",
      "title": "Train de nuit n° 32 Surat Thani → Bangkok (18 mai)",
-     "detail": "Départ 22 h 24 de Phun Phin, arrivée vers 8 h 10. 2 cabines de 1re classe. Ouverture vers le 17 février.",
+     "detail": "Départ 22 h 24 de Phun Phin, arrivée vers 8 h 10 à Krung Thep Aphiwat. 2 cabines de 1re classe, environ 1 380 à 1 580 ฿ la couchette. Ouverture vers le 17 février.",
      "when": "17 février",
      "rank": 2,
      "kind": "groupe",
@@ -2507,7 +2507,7 @@ const THAI_TRIP = {
     {
      "id": "t-ferry1",
      "title": "Catamaran Koh Samui → Koh Tao (12 mai)",
-     "detail": "Lomprayah, sur lomprayah.com ou 12go.asia.",
+     "detail": "Lomprayah, départ 8 h depuis Samui, environ 1 h 30. À partir d'environ 12 $.",
      "when": "1–2 semaines avant",
      "rank": 6,
      "kind": "groupe",
@@ -2516,7 +2516,7 @@ const THAI_TRIP = {
     {
      "id": "t-ferry2",
      "title": "Catamaran Koh Tao → Koh Phangan (15 mai)",
-     "detail": "Lomprayah, environ 1 h.",
+     "detail": "Lomprayah, environ 1 h, entre 7 et 13 $ selon l'horaire.",
      "when": "1–2 semaines avant",
      "rank": 6,
      "kind": "groupe",
@@ -2525,7 +2525,7 @@ const THAI_TRIP = {
     {
      "id": "t-joint",
      "title": "Ferry + bus Koh Phangan → gare de Surat Thani (18 mai)",
-     "detail": "Billet combiné Lomprayah ou Seatran jusqu'à la gare de Phun Phin. Partez en début d'après-midi.",
+     "detail": "Billet ferry + bus jusqu'à la gare de Phun Phin : Phantip ou Raja (environ 13 $, le moins cher) ou Lomprayah. Arriver à la gare avant 20 h.",
      "when": "1–2 semaines avant",
      "rank": 6,
      "kind": "groupe",
@@ -2718,7 +2718,7 @@ const THAI_TRIP = {
   }
  ],
  "timezone": "Asia/Bangkok",
- "rev": 5
+ "rev": 6
 };
 /* =====================================================================
    ESCALE — carnet de voyage partagé
@@ -3379,8 +3379,8 @@ function rowHTML(it,showCat){
 /* Fiche en panneau */
 function ficheHTML(it){
   const s=ist(it.id), mineDone=it.kind==='perso'?!!(s.done&&s.done[me]):!!s.by, na=isNA(it,me);
-  return `<div class="fhead"><button class="box big ${na?'na':''} ${mineDone||na?'on':''}" role="checkbox" aria-checked="${mineDone}" data-check="${it.id}">${na?'–':I.check}</button><div class="ft"><div class="cattag">${esc(it.cat)}${it.kind==='perso'?' · chacun pour soi':' · pour le groupe'}${it.w?' · '+esc(it.w):''}</div><h3>${esc(it.l)}</h3></div><button class="iconbtn" data-act="close" aria-label="Fermer">✕</button></div>
-    <div class="fedit"><button class="ia" data-tedit="${it.id}">${I.pen}<span>Modifier</span></button><button class="ia del" data-tdel="${it.id}">${I.trash}<span>Supprimer</span></button>${it.day?`<span class="fdates">${I.cal}${fmtD(it.day)}${it.to?' → '+fmtD(it.to):''}</span>`:''}</div>${detailHTML(it)}`;
+  return `${''}<div class="fhead"><button class="box big ${na?'na':''} ${mineDone||na?'on':''}" role="checkbox" aria-checked="${mineDone}" data-check="${it.id}">${na?'–':I.check}</button><div class="ft"><div class="cattag">${esc(it.cat)}${it.kind==='perso'?' · chacun pour soi':' · pour le groupe'}${it.w?' · '+esc(it.w):''}</div><h3>${esc(it.l)}</h3></div><button class="iconbtn" data-act="close" aria-label="Fermer">✕</button></div>
+    <div class="fedit"><button class="ia" data-tedit="${it.id}">${I.pen}<span>Modifier</span></button><button class="ia del" data-tdel="${it.id}">${I.trash}<span>Supprimer</span></button>${it.day?`<span class="fdates">${I.cal}${fmtD(it.day)}${it.to?' → '+fmtD(it.to):''}</span>`:''}</div>${detailHTML(it)}${bookHTML((it.l||'')+' '+(it.m||''))}`;
 }
 function openFiche(id){ const it=findIt(id); if(!it) return; openOv(ficheHTML(it)); ovKind='item'; ovItem=id; }
 function refreshFiche(){ const it=findIt(ovItem), sh=document.querySelector('#ov .sheet'); if(!it||!sh){ return; } const st=sh.scrollTop; sh.innerHTML='<span class="grab"></span>'+ficheHTML(it); sh.scrollTop=st; }
@@ -4362,6 +4362,14 @@ function refreshIdea(){ const x=(V.ideas2||{})[ovItem], sh=document.querySelecto
 
 /* ---------- Où réserver (liens vérifiés, voyage Thaïlande) ---------- */
 const BOOK=[
+ {k:/train (de nuit )?n° ?9\b/i,l:'Train n° 9 — site officiel SRT (D-Ticket)',n:'Le moins cher. Ouverture 90 jours avant (vers le 3 février) à 8 h 30 heure thaï. 1re classe : environ 1 450 ฿ (haut) / 1 650 ฿ (bas) par couchette.',u:'https://dticket.railway.co.th'},
+ {k:/train (de nuit )?n° ?9\b/i,l:'Train n° 9 — 12Go (même train, + frais)',n:'Plus simple avec une carte française, quelques euros de frais en plus.',u:'https://12go.asia/en/train/krung-thep-aphiwat-central-terminal-station/chiang-mai'},
+ {k:/bangkok airways|chiang mai → koh samui/i,l:'Vol PG242 — Bangkok Airways',n:'Seul vol direct : 11 h 35 → 13 h 20, bagage 20 kg inclus. Environ 6 800 ฿ par personne en mai. Réserver sur le site officiel.',u:'https://www.bangkokair.com'},
+ {k:/catamaran lomprayah|samui → koh tao/i,l:'Samui → Koh Tao — 12Go',n:'Lomprayah dès environ 12 $ (départ 8 h). Les horaires de mai s’affichent sur la page en choisissant la date.',u:'https://12go.asia/en/travel/koh-samui/koh-tao'},
+ {k:/catamaran vers thong sala|tao → koh phangan/i,l:'Koh Tao → Koh Phangan — 12Go',n:'Lomprayah environ 7 à 13 $, 1 h de trajet. Songserm est moins cher mais plus lent.',u:'https://12go.asia/en/travel/koh-tao/koh-phangan'},
+ {k:/phun phin|phangan → gare/i,l:'Ferry + bus Phangan → gare de Surat Thani — 12Go',n:'Le moins cher : Phantip ou Raja, environ 13 $. Prendre un départ qui arrive à la gare avant 20 h.',u:'https://12go.asia/en/travel/koh-phangan/surat-thani-train-station'},
+ {k:/n° ?32\b/i,l:'Train n° 32 — site officiel SRT (D-Ticket)',n:'Ouverture vers le 17 février. 1re classe environ 1 380 à 1 580 ฿ par couchette.',u:'https://dticket.railway.co.th'},
+ {k:/n° ?32\b/i,l:'Train n° 32 — 12Go',n:'Même train, + frais de service.',u:'https://12go.asia/en/train/surat-thani-train-station/krung-thep-aphiwat-central-terminal-station'},
  {k:/changchill|éléphant/i,l:'ChangChill — site officiel',n:'Réservation en direct. Observation seulement, sanctuaire soutenu par World Animal Protection. Transport depuis Chiang Mai proposé.',u:'https://changchill.org'},
  {k:/inthanon/i,l:'Doi Inthanon — guide + chauffeur privés',n:'Thai National Parks (licence TAT) · 4,86/5 sur 172 avis · entrées et déjeuner inclus · environ 3 000 ฿ par personne à 3.',u:'https://thainationalparks.com/doi-inthanon-national-park/guided-tours/doi-inthanon-day-tour'},
  {k:/x-centre|karting/i,l:'Karting X-Centre',n:'Billet en ligne, non remboursable (ou sur place). Piste à Mae Rim : prévoir un Grab.',u:'https://pelago.com/en/activity/pcho93tsp-chiang-mai-go-kart-experience-at-x-centre-thailand-chiang-mai'},
