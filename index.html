@@ -1636,6 +1636,31 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .bkrow:active{transform:scale(.98)}
 .ihead+.bookbox,.bookbox{padding:0 2px}
 nav.tabs button[hidden]{display:none !important}
+
+/* ===== Contraste garanti (jour et nuit) ===== */
+/* Texte bleu nuit sur tout ce qui est jaune */
+.btn.accent,.btn.accent *,.tbadge.live,.tag.free,.dchip.free small,.tile.t2,.tile.t2 b,.tile.t2 span,nav.tabs .badge,.newpill,.toast .undo,.nipaste .ic,.pushcard .pi,.swbg.toR.armed:has(.sl.love),.swbg.toR.armed:has(.sl.love) *{color:#14213D !important}
+[data-theme="dark"] .tile.t2 .ti-ic,[data-theme="dark"] .tile.t2 svg{color:#14213D !important}
+/* Pastilles grises (pas encore fait / sans étape) */
+.who .av,.ps .av,.pc .av{background:#6B7280 !important;color:#fff !important}
+.who .av.ok,.ps.ok .av,.pc.on .av,.pchip.ok .av{background:var(--pc) !important}
+.who .av.na{background:var(--mist) !important;color:var(--muted) !important}
+.mwho span{opacity:1 !important}
+.mwho span:not(.ok) .av{background:#6B7280 !important}
+/* Jours hors du mois dans le calendrier */
+.cell.out,.cell.out .num{color:var(--muted) !important}
+/* Glissement « Fait » */
+.swbg.toR.armed:has(.sl.ok){background:#157A4C !important}
+/* Mode sombre : plus de bleu nuit sur fond sombre */
+[data-theme="dark"] .btn.ghost,[data-theme="dark"] .tk-st.ok,[data-theme="dark"] .when.later,[data-theme="dark"] .wchip small,[data-theme="dark"] .tag.plane,[data-theme="dark"] .tag.car,[data-theme="dark"] .tag.boat,[data-theme="dark"] .tl-now,[data-theme="dark"] .tdteaser .ic,[data-theme="dark"] .irow .ic,[data-theme="dark"] .mine span,[data-theme="dark"] .ia.on.ok,[data-theme="dark"] .ihcard>span,[data-theme="dark"] .ideacta>svg,[data-theme="dark"] .ihcard.add>svg,[data-theme="dark"] .achip,[data-theme="dark"] .ithumb .ilogo svg,[data-theme="dark"] .fcbox svg,[data-theme="dark"] .qa svg,[data-theme="dark"] .th.add,[data-theme="dark"] .sstats b,[data-theme="dark"] .feed .fic,[data-theme="dark"] .nihelp summary,[data-theme="dark"] .ititle2 .pen{color:#E3E9F4 !important}
+[data-theme="dark"] .th.add{background:var(--card) !important;border-color:#3A4A6B !important}
+[data-theme="dark"] .achip,[data-theme="dark"] .ihcard.add>svg,[data-theme="dark"] .ideacta{border-color:#3A4A6B !important}
+[data-theme="dark"] .wchip.on small,[data-theme="dark"] .tyf.on small{color:#14213D !important}
+[data-theme="dark"] .day.free .date{background:var(--mist) !important}
+[data-theme="dark"] .v.neg,[data-theme="dark"] .mine span.neg{color:#FF8A80 !important}
+nav.tabs button.on,nav.tabs button.on span,nav.tabs button.on svg{color:#14213D !important}
+.pchip .av{background:#6B7280 !important}
+.dnav button:disabled{opacity:1 !important;color:var(--muted) !important}
 </style>
 </head>
 <body data-screen="home">
@@ -2700,8 +2725,8 @@ const THAI_TRIP = {
    ===================================================================== */
 const FB='https://projet-thailande-default-rtdb.europe-west1.firebasedatabase.app/thailande';
 const BUILTIN={ 'thailande-2027': THAI_TRIP };
-const PALETTE=['#5F7A52','#C98B6B','#5E8FA6','#B08A3E','#8C6BA8','#4E8C7E','#C25B7A','#7A7F72'];
-const STOPCOLS=['#8E9488','#9CAF88','#5F7A52','#D4AE55','#6FA3B5','#C98B6B','#8C6BA8','#4E8C7E','#C25B7A','#A3906A','#5E8FA6','#B5A06A'];
+const PALETTE=['#5F7A52','#AA633E','#4E798D','#8E6F32','#8765A4','#477F72','#BC4C6E','#707468'];
+const STOPCOLS=['#6F7569','#667A52','#5F7A52','#8F6F24','#477A8B','#AA633E','#8765A4','#477F72','#BC4C6E','#847351','#4E798D','#867342'];
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const JOURS=['dim','lun','mar','mer','jeu','ven','sam'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3076,8 +3101,8 @@ function buildAgenda(){
     for(let dd=1;dd<=dim;dd++){
       const iso=isoOf(new Date(y,mo,dd)), d=dayByDate(iso);
       if(!d){ h+=`<div class="cell out"><span class="num">${dd}</span></div>`; continue; }
-      const s=d.stop?T.stopById[d.stop]:null, col=s?s.color:'#C9CDBF';
-      const prev=T.days[d.i-1], ps=prev&&prev.stop?T.stopById[prev.stop]:null, pcol=ps?ps.color:'#C9CDBF';
+      const s=d.stop?T.stopById[d.stop]:null, col=s?s.color:'#6B7280';
+      const prev=T.days[d.i-1], ps=prev&&prev.stop?T.stopById[prev.stop]:null, pcol=ps?ps.color:'#6B7280';
       const split=prev&&prev.stop!==d.stop&&prev.stop&&d.stop?'split':'';
       const icons=d.tags.filter(t=>t!=='free').map(t=>I[t]).join('');
       h+=`<button class="cell trip ${d.tags.includes('free')?'free':''} ${iso===todayISO()?'today':''}" data-d="${iso}" style="--c:${col};--c0:${pcol}" aria-label="${wd(iso)}. ${fmtD(iso)} : ${esc(d.t)}"><span class="bar ${split}"></span><span class="num">${dd}</span><span class="cname">${esc(s?s.name:'Trajet')}</span><span class="ic">${icons}</span><span class="rdy"></span></button>`;
@@ -3100,7 +3125,7 @@ async function forecast(d){
 function selectDay(date){
   const d=dayByDate(date); if(!d) return; selDay=date;
   document.querySelectorAll('#calgrid .cell').forEach(c=>c.classList.toggle('sel',c.dataset.d===date));
-  const s=d.stop?T.stopById[d.stop]:null, col=s?s.color:'#C9CDBF', dt=pd(date);
+  const s=d.stop?T.stopById[d.stop]:null, col=s?s.color:'#6B7280', dt=pd(date);
   const p=document.getElementById('dpanel'); p.style.setProperty('--c',col);
   p.innerHTML=`<div class="dh"><div class="date"><b>${String(dt.getDate()).padStart(2,'0')}</b><span>${wd(date)}.</span></div><div class="dhx"><div class="k">Jour ${d.i+1} sur ${T.days.length}${d.edited?' · modifié':''}</div><h3>${esc(d.t)}</h3></div><button class="dpen" data-dedit="${date}" aria-label="Modifier la journée">${I.pen}</button></div>
    <div class="db">
@@ -3130,10 +3155,10 @@ function setJView(v){
 }
 function buildDayList(){
   const groups=[]; T.days.forEach(d=>{const l=groups[groups.length-1]; if(!l||l.s!==d.stop) groups.push({s:d.stop,days:[d]}); else l.days.push(d);});
-  document.getElementById('daychips').innerHTML=`<button class="chip on" data-k="all">Tout</button>`+groups.map((g,i)=>{const s=T.stopById[g.s];return `<button class="chip" data-k="g${i}"><span class="nb" style="background:${s?s.color:'#C9CDBF'}">${s?s.n:'✈'}</span>${esc(s?s.name:'Trajet')}</button>`}).join('');
+  document.getElementById('daychips').innerHTML=`<button class="chip on" data-k="all">Tout</button>`+groups.map((g,i)=>{const s=T.stopById[g.s];return `<button class="chip" data-k="g${i}"><span class="nb" style="background:${s?s.color:'#6B7280'}">${s?s.n:'✈'}</span>${esc(s?s.name:'Trajet')}</button>`}).join('');
   document.getElementById('daylist').innerHTML=groups.map((g,i)=>{
     const s=T.stopById[g.s], n=g.days.length;
-    return `<section class="stopsec" id="g${i}" data-stop="${g.s||''}"><div class="stophead"><span class="n" style="background:${s?s.color:'#C9CDBF'}">${s?s.n:'✈'}</span><h3>${esc(s?s.name:'Trajet')}<small>${fmtD(g.days[0].date)}${n>1?' → '+fmtD(g.days[n-1].date):''} · ${n} jour${n>1?'s':''}</small></h3></div><div class="days">`+
+    return `<section class="stopsec" id="g${i}" data-stop="${g.s||''}"><div class="stophead"><span class="n" style="background:${s?s.color:'#6B7280'}">${s?s.n:'✈'}</span><h3>${esc(s?s.name:'Trajet')}<small>${fmtD(g.days[0].date)}${n>1?' → '+fmtD(g.days[n-1].date):''} · ${n} jour${n>1?'s':''}</small></h3></div><div class="days">`+
       g.days.map(d=>`<article class="card day ${d.tags.includes('free')?'free':''}"><div class="date"><b>${String(pd(d.date).getDate()).padStart(2,'0')}</b><span>${wd(d.date)}.</span></div><div style="min-width:0"><p class="t">${esc(d.t)}</p>`+
         (d.tags.length?`<div class="tags">${d.tags.map(t=>`<span class="tag ${t}">${I[t]}${TAGN[t]}</span>`).join('')}</div>`:'')+
         `<ul>${d.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></article>`).join('')+`</div></section>`;
