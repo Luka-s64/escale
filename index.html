@@ -1661,6 +1661,30 @@ nav.tabs button[hidden]{display:none !important}
 nav.tabs button.on,nav.tabs button.on span,nav.tabs button.on svg{color:#14213D !important}
 .pchip .av{background:#6B7280 !important}
 .dnav button:disabled{opacity:1 !important;color:var(--muted) !important}
+
+/* ===== v13 : micro-animations ===== */
+.bdot{position:fixed;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:9999}
+@media (prefers-reduced-motion:no-preference){
+  /* Appui : tout ce qui se touche s'enfonce légèrement puis rebondit */
+  .tile,.card[data-go],.tcard,.chip,.schip,.wchip,.tyf,.pill,.btn,.ia,.irow2,.ihcard,.rrow .rl,.tdteaser,.morebtn,.qa,.achip,.dchip,.ocard,.whob,.pc,.stoppill,.ideacta,.tbtn,.iconbtn,.mechip,.hv,.lnk2{transition:transform .38s var(--spring),background-color .2s,color .2s,box-shadow .2s}
+  .tile:active,.card[data-go]:active,.tcard:active,.chip:active,.schip:active,.wchip:active,.tyf:active,.pill:active,.btn:active,.ia:active,.irow2:active,.ihcard:active,.rrow .rl:active,.tdteaser:active,.morebtn:active,.qa:active,.achip:active,.dchip:active,.ocard:active,.whob:active,.pc:active,.stoppill:active,.ideacta:active,.tbtn:active,.iconbtn:active,.mechip:active,.lnk2:active{transform:scale(.96);transition-duration:.08s}
+  .fab:active,#fab:active{transform:scale(.9);transition-duration:.08s}
+  .hv:active{transform:scale(.82);transition-duration:.08s}
+  /* Cascade à l'arrivée sur un onglet */
+  .stg{animation:stgIn .5s var(--spring) both;animation-delay:calc(var(--si,0) * 45ms)}
+  @keyframes stgIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+  /* Onglet choisi : petit rebond de l'icône */
+  nav.tabs button.boing svg{animation:boing .5s var(--spring)}
+  @keyframes boing{0%{transform:scale(1)}35%{transform:scale(1.28) rotate(-6deg)}70%{transform:scale(.94)}100%{transform:scale(1.08) translateY(-1px)}}
+  /* Cases cochées : la coche se dessine avec un petit pop */
+  .box.on svg,.rrow.ok .rck svg,.item.done .box svg{animation:tickPop .42s var(--spring)}
+  @keyframes tickPop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+  /* Le bouton + respire doucement quand on arrive */
+  .fab.on{animation:fabIn .55s var(--spring)}
+  @keyframes fabIn{0%{transform:scale(.6) translateY(16px);opacity:0}100%{transform:none;opacity:1}}
+  /* Les tuiles de l'accueil se soulèvent un peu au survol (ordinateur) */
+  @media (hover:hover){.tile:hover,.card[data-go]:hover,.tcard:hover{transform:translateY(-2px)}}
+}
 </style>
 </head>
 <body data-screen="home">
@@ -2942,7 +2966,9 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]'); if(
 function ring(el,pct){
   if(!el) return;
   const r=34,c=2*Math.PI*r,off=c*(1-pct/100);
-  el.innerHTML=`<circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--sage-soft)" stroke-width="8"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--sage-dark)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 42 42)" style="transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)"/><text x="42" y="48" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="19" fill="var(--ink)">${pct}%</text>`;
+  const prevArc=el.querySelectorAll('circle')[1], prevOff=prevArc?prevArc.getAttribute('stroke-dashoffset'):c.toFixed(1);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ const a=el.querySelectorAll('circle')[1]; if(a) a.setAttribute('stroke-dashoffset',off.toFixed(1)); }));
+  el.innerHTML=`<circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--sage-soft)" stroke-width="8"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--sage-dark)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${prevOff}" transform="rotate(-90 42 42)" style="transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)"/><text x="42" y="48" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="19" fill="var(--ink)">${pct}%</text>`;
 }
 function renderTripStatic(){
   const n=T.people.length;
@@ -5110,6 +5136,60 @@ function renderPushCard(){
     const st=pushState(), sub={on:'Activées · toucher pour couper',off:'Être prévenu quand le groupe avance',install:'Installez d’abord l’app sur l’écran d’accueil',denied:'Bloquées dans les réglages du téléphone',unsupported:'Non disponibles sur cet appareil'}[st];
     const b=document.createElement('button'); b.dataset.m='notif'; b.innerHTML=`${I.bell}<span><b>Notifications${st==='on'?' ✓':''}</b><small>${sub}</small></span>`;
     b.onclick=()=>tripAction('notif'); menu.insertBefore(b,menu.children[2]||null);
+  };
+})();
+</script>
+<script>
+/* =====================================================================
+   v13 : une app qui respire — micro-animations (légères, sans info en plus)
+   ===================================================================== */
+const MOTION=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+/* Petite gerbe de points quand on coche ou qu'on aime */
+function burstAt(el,cols){
+  if(!MOTION||!el) return;
+  const r=el.getBoundingClientRect?el.getBoundingClientRect():el; if(!r.width) return;
+  const x=r.left+r.width/2, y=r.top+r.height/2, C=cols||['#FFC21A','#14213D','#5E8FA6','#E8412C'];
+  for(let i=0;i<9;i++){
+    const d=document.createElement('i'); d.className='bdot'; d.style.cssText=`left:${x}px;top:${y}px;background:${C[i%C.length]}`;
+    document.body.appendChild(d);
+    const a=(Math.PI*2*i/9)+Math.random()*.5, dist=22+Math.random()*16;
+    d.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*dist}px),calc(-50% + ${Math.sin(a)*dist}px)) scale(.3)`,opacity:0}],{duration:520+Math.random()*160,easing:'cubic-bezier(.16,1,.3,1)'}).onfinish=()=>d.remove();
+  }
+}
+let lastTap=null;
+document.addEventListener('pointerdown',e=>{ const b=e.target.closest('[data-rtog],[data-check],.box,.rck,.item'); if(b){ const box=b.matches('.item')?(b.querySelector('.box')||b):b; lastTap={r:box.getBoundingClientRect(),t:Date.now()}; } },true);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-iv],[data-idone]'); if(!b) return;
+  const before=b.classList.contains('on');
+  setTimeout(()=>{ const attr=b.hasAttribute('data-iv')?'data-iv':'data-idone', x=document.contains(b)?b:document.querySelector(`[${attr}="${CSS.escape(b.getAttribute(attr))}"]`); if(!before&&x&&x.classList.contains('on')) burstAt(x, attr==='data-iv'?['#E8412C','#FFC21A','#FF8A80']:null); },80);
+},true);
+(function(){
+  const _tm=toggleMine;
+  const mineOn=id=>{ try{ const it=findIt(id), s=ist(id); return !!it&&(it.kind==='perso'?!!(s.done&&s.done[me]):!!s.by); }catch(e){ return false; } };
+  toggleMine=function(id,silent){ const b4=mineOn(id); const r=_tm.apply(this,arguments); if(!silent&&!b4&&mineOn(id)&&lastTap&&Date.now()-lastTap.t<1500) burstAt(lastTap.r); return r; };
+})();
+/* Les cartes arrivent en cascade quand on change d'onglet */
+function stagger(root){
+  if(!MOTION||!root) return;
+  const kids=[...root.children].filter(k=>k.offsetParent!==null).slice(0,10);
+  kids.forEach((k,i)=>{ k.style.setProperty('--si',i); k.classList.remove('stg'); void k.offsetWidth; k.classList.add('stg'); setTimeout(()=>k.classList.remove('stg'),700+i*45); });
+}
+/* Les chiffres de l'accueil défilent jusqu'à leur valeur */
+function countUp(el){
+  if(!MOTION||!el) return; const txt=el.textContent.trim(), m=txt.match(/^(\D*)([\d\s.,]+)(.*)$/); if(!m) return;
+  const raw=m[2].replace(/\s/g,'').replace(',','.'), target=parseFloat(raw); if(!isFinite(target)||target<=0) return;
+  const dec=(raw.split('.')[1]||'').length, t0=performance.now(), dur=650;
+  const fmt=v=>m[1]+(dec?v.toFixed(dec).replace('.',','):Math.round(v).toLocaleString('fr-FR'))+m[3];
+  (function step(t){ const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3); el.textContent=fmt(target*e); if(p<1) requestAnimationFrame(step); else el.textContent=txt; })(t0);
+}
+(function(){
+  const _show=show;
+  show=function(v,push){
+    const prev=curView; _show(v,push);
+    if(!T||prev===curView) return;
+    const sec=document.getElementById(curView); if(sec) stagger(curView==='itin'?(document.querySelector('#itin .sub.on')||sec):sec);
+    const b=document.querySelector(`nav.tabs button[data-v="${curView}"]`); if(b&&MOTION){ b.classList.remove('boing'); void b.offsetWidth; b.classList.add('boing'); }
+    if(curView==='apercu') setTimeout(()=>['tlTodo','tlIdeas','tlBudget'].forEach(id=>countUp(document.getElementById(id))),60);
   };
 })();
 </script>
