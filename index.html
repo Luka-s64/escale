@@ -1635,6 +1635,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .bkrow svg{width:18px;height:18px;flex:none;opacity:.7}
 .bkrow:active{transform:scale(.98)}
 .ihead+.bookbox,.bookbox{padding:0 2px}
+nav.tabs button[hidden]{display:none !important}
 </style>
 </head>
 <body data-screen="home">
@@ -2877,13 +2878,17 @@ function closeTrip(){
 const VIEWS=['apercu','itin','checklist','budget','souvenirs'];
 const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 let curView='apercu', itinSub='carte';
+function souvOn(){ if(!T) return false; const d0=(T.days&&T.days.length)?T.days[0].date:T.start; return !d0||todayISO()>=d0; }
+function syncSouvTab(){ const b=document.querySelector('nav.tabs button[data-v="souvenirs"]'); if(b) b.hidden=!souvOn(); }
 function show(v,push=true){
+  if(v==='souvenirs'&&!souvOn()) v='apercu';
   if(T&&curView==='itin'&&itinSub==='idees'&&v!=='idees'&&typeof markIdeasSeen==='function') markIdeasSeen();
   if(v==='carte'){ itinSub='carte'; v='itin'; }
   else if(v==='idees'){ itinSub='idees'; v='itin'; }
   else if(v==='jours'){ itinSub=jview==='liste'?'liste':'agenda'; v='itin'; }
   if(!VIEWS.includes(v)) v='apercu';
   const changed=v!==curView; if(changed&&curView==='apercu'&&typeof markSeen==='function'&&T) markSeen(); curView=v; document.body.dataset.view=v;
+  syncSouvTab();
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('#tripview .view').forEach(s=>s.classList.toggle('on',s.id===v));
   if(v==='itin') setItinSub(itinSub);
@@ -4697,14 +4702,14 @@ function renderBrand(){
    v7 : en-tête compact, bouton + contextuel, sous-vues, animations
    ===================================================================== */
 let heroVisible=true;
-function syncAppbar(){ const bar=document.getElementById('appbar'); const trip=document.body.dataset.screen==='tripview'; bar.classList.toggle('on',trip&&(document.body.dataset.view!=='apercu'||!heroVisible)); }
+function syncAppbar(){ const bar=document.getElementById('appbar'); const trip=document.body.dataset.screen==='tripview'; const bk=bar.querySelector('[data-back]'); if(bk) bk.setAttribute('aria-label',document.body.dataset.view==='apercu'?'Mes voyages':'Accueil du voyage'); bar.classList.toggle('on',trip&&(document.body.dataset.view!=='apercu'||!heroVisible)); }
 (function(){
   const hero=document.getElementById('hero'), bar=document.getElementById('appbar');
   if('IntersectionObserver' in window){
     new IntersectionObserver(([e])=>{ heroVisible=e.isIntersecting; syncAppbar(); },{rootMargin:'-56px 0px 0px 0px'}).observe(hero);
   }
   bar.querySelector('[data-back]').innerHTML=I.back;
-  bar.querySelector('[data-back]').onclick=()=>closeTrip();
+  bar.querySelector('[data-back]').onclick=()=>{ if(curView!=='apercu'){ haptic&&haptic(8); show('apercu'); } else closeTrip(); };
   bar.querySelector('[data-me]').onclick=()=>showWho();
 })();
 /* Bouton + contextuel */
