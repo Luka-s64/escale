@@ -1,10 +1,20 @@
-const C='escale-v25';
+const C='escale-v26';
 const SKIP=['firebasedatabase.app','tiktok.com','noembed.com','ytimg.com','arcgisonline.com','tile.openstreetmap.org','open-meteo.com','claude.ai'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon-192.png','apple-touch-icon.png'])));self.skipWaiting();});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon-192.png','apple-touch-icon.png'].map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting();});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!=='thai-files').map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   const u=e.request.url;
   if(e.request.method!=='GET'||SKIP.some(h=>u.includes(h)))return;
+  const page=e.request.mode==='navigate'||/\/(index\.html)?(\?.*)?$/.test(u.split('#')[0])||/sw\.js$/.test(u);
+  if(page&&u.startsWith(self.location.origin)){
+    // Page de l'app : toujours la dernière version en ligne, la copie locale seulement hors connexion
+    e.respondWith(caches.open(C).then(async c=>{
+      const key=new Request(u.split('?')[0].split('#')[0]);
+      try{ const r=await fetch(e.request,{cache:'no-store'}); if(r&&r.ok) c.put(key,r.clone()); return r; }
+      catch(_){ return (await c.match(key))||(await c.match('index.html'))||Response.error(); }
+    }));
+    return;
+  }
   e.respondWith(caches.open(C).then(async c=>{
     const key=u.split('?')[0].startsWith(self.location.origin)?new Request(u.split('?')[0]):e.request;
     const hit=await c.match(key);
